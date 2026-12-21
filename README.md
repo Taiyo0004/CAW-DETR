@@ -2,6 +2,8 @@
 
 **CAW-DETR** is a real-time, small-object-focused Vision Transformer object detector built on top of **Roboflow RF-DETR** (DINOv2 backbone, Apache 2.0) for **ADAS perception** and **edge computer vision** (targeting **NVIDIA Jetson Orin NX 16 GB** TensorRT FP16 deployment).
 
+> **Technical Paper:** Read the full NeurIPS-style write-up, equations, and YOLO26m vs. CAW-DETR benchmark in [`docs/CAW-DETR_Paper.pdf`](docs/CAW-DETR_Paper.pdf).
+
 ---
 
 ## What We Built on Top of RF-DETR
@@ -23,8 +25,8 @@ Stock RF-DETR pairs a pretrained DINOv2 ViT backbone with a `MultiScaleProjector
 
 | Model | Train Images | Epochs | Resolution | Precision | Recall | `mAP@50` | `mAP@50-95` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CAW-DETR (Medium, Ours)** | 1,500 | 10 | `576×576` | **0.675** | **0.603** | **0.633** | **0.340** |
-| YOLO26m (Baseline) | 1,500 | 40 | `640×640` | *Training* | *Training* | *Training* | *Training* |
+| YOLO26m (CNN Baseline) | 1,500 | 40 | `640×640` | 0.629 | 0.568 | 0.581 | 0.303 |
+| **CAW-DETR (Medium, Ours)** | 1,500 | **10** | `576×576` | **0.675** | **0.603** | **0.633** | **0.340** |
 
 ### Full 7,346-Image Benchmark
 
