@@ -28,6 +28,10 @@ Stock RF-DETR pairs a pretrained DINOv2 ViT backbone with a `MultiScaleProjector
 | YOLO26m (CNN Baseline) | 1,500 | 40 | `640×640` | 0.629 | 0.568 | 0.581 | 0.303 |
 | **CAW-DETR (Medium, Ours)** | 1,500 | **10** | `576×576` | **0.675** | **0.603** | **0.633** | **0.340** |
 
+### Qualitative Comparison (`YOLO26m` vs. `CAW-DETR`, `conf=0.35`)
+
+![YOLO26m vs CAW-DETR Qualitative Comparison](docs/qualitative_comparison.png)
+
 ### Full 7,346-Image Benchmark
 
 | Model | Train Images | Epochs | Resolution | `mAP@50` | `mAP@50-95` |

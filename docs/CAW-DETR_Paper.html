@@ -530,7 +530,12 @@
   </table>
 </div>
 
-<h3><span class="sec-num">4.3</span>Trade-Offs, Limitations &amp; Embedded Deployment</h3>
+<h3><span class="sec-num">4.3</span>Qualitative Comparison, Trade-Offs &amp; Embedded Deployment</h3>
+<div class="figure">
+  <img src="qualitative_comparison.png" alt="Qualitative Comparison: YOLO26m vs CAW-DETR" style="width:100%; height:auto; border:0.5pt solid #ccc;"/>
+  <div class="caption"><b>Figure 2:</b> Side-by-side qualitative comparison on three validation driving scenes at identical confidence threshold (<span class="tt">conf=0.35</span>). Left: 40-epoch <b>YOLO26m</b> (640&times;640). Right: 10-epoch <b>CAW-DETR</b> (576&times;576), which recovers additional small distant traffic lights and occluded pedestrians with tighter bounding boxes.</div>
+</div>
+
 <p><span class="lead">Accuracy vs. compute &amp; hardware requirements.</span> CAW-DETR's +0.052 mAP@50 gain over YOLO26m comes with a larger model footprint (33.4M vs. 20.36M parameters, or 14&times; YOLO26n). On ultra-low-power chips (e.g., 4 GB edge boards or multi-camera pipelines requiring NVIDIA DLA), CNN detectors such as YOLO26n/s remain preferable. On mid-tier automotive SoCs such as the <b>NVIDIA Jetson Orin NX (16 GB)</b> running JetPack 6.x (TensorRT 10.x FP16), RF-DETR Medium class models operate in the ~40&ndash;60 FPS regime, making CAW-DETR a strong perception candidate for single- or dual-camera 30 FPS ADAS pipelines pending direct on-device TensorRT and closed-loop validation.</p>
 
 <p><span class="lead">Ongoing ablations.</span> While Table 1 clearly establishes CAW-DETR's data-efficiency and accuracy advantage over YOLO26m, isolating the individual contribution of <span class="tt">CoordAttResidual</span>, NWD loss, and class weights requires completing the stock RF-DETR Medium 10-epoch (1,500-image) and 35-epoch (7,346-image) ablations alongside COCO size-stratified metrics (<i>AP</i><sub>S</sub>, <i>AP</i><sub>M</sub>, <i>AP</i><sub>L</sub>), which will be reported in v1.1.</p>
