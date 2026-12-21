@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+src/*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Training outputs, checkpoints & weights
+runs/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+
+# Datasets & caches
+datasets/
+*.cache
+*.zip
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
