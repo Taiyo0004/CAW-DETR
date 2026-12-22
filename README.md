@@ -120,7 +120,7 @@ python train_caw_detr.py
 
 ---
 
-### Step 5: Run Inference
+### Step 5: Run Inference (Images, Videos, or Live Camera)
 
 Update `WEIGHTS_PATH` (and `CLASS_NAMES` if you added new classes) in [`predict_caw_detr.py`](predict_caw_detr.py), then run:
 
@@ -130,9 +130,15 @@ python predict_caw_detr.py /path/to/image.jpg
 
 # Folder of images:
 python predict_caw_detr.py datasets/rfdetr_ready/valid
+
+# Video file (.mp4 / .avi / .mov) -> saves annotated video to runs/predictions/:
+python predict_caw_detr.py /path/to/road_video.mp4
+
+# Live webcam / USB camera (index 0) or RTSP stream (press 'q' to quit):
+python predict_caw_detr.py 0
 ```
 
-Annotated images are saved to `runs/predictions/`.
+Annotated images and videos are saved to `runs/predictions/`. *(For live webcam window display, install `opencv-python` instead of `opencv-python-headless` on native Linux / Jetson Orin NX / Windows.)*
 
 ---
 
