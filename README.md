@@ -145,6 +145,18 @@ python predict_caw_detr.py datasets/rfdetr_ready/valid
 
 Annotated images and videos are saved to `runs/predictions/`. *(Note: live camera `0` requires native Windows PowerShell or native Linux / Jetson Orin NX — WSL2 does not expose `/dev/video0`.)*
 
+### Step 6: Multi-Object Tracking (`ByteTrack`)
+
+Run [`track_caw_detr.py`](track_caw_detr.py) for real-time **ByteTrack** multi-object tracking with persistent `#ID` labels, motion trails, and live FPS:
+
+```bash
+# Live camera tracking (press 'q' to quit):
+python track_caw_detr.py 0 path/to/checkpoint_best_total.pth
+
+# Track a road video -> saves runs/tracks/<name>_tracked.mp4:
+python track_caw_detr.py /path/to/road_video.mp4 path/to/checkpoint_best_total.pth
+```
+
 ---
 
 ## License & Attribution
