@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Sequence
 from typing import cast
 
@@ -189,47 +188,6 @@ class C2f(nn.Module):
         return cast(Tensor, self.cv2(torch.cat(y, 1)))
 
 
-class CoordAttResidual(nn.Module):
-    def __init__(self, channels: int, reduction: int = 32) -> None:
-        super().__init__()
-        self.pool_h = nn.AdaptiveAvgPool2d((None, 1))
-        self.pool_w = nn.AdaptiveAvgPool2d((1, None))
-
-        mid = channels // reduction
-        if mid < 8:
-            mid = 8
-
-        self.conv1 = nn.Conv2d(channels, mid, kernel_size=1, stride=1, padding=0)
-        self.bn1 = nn.BatchNorm2d(mid)
-        self.act = nn.SiLU()
-
-        self.conv_h = nn.Conv2d(mid, channels, kernel_size=1, stride=1, padding=0)
-        self.conv_w = nn.Conv2d(mid, channels, kernel_size=1, stride=1, padding=0)
-        self.gamma = nn.Parameter(torch.zeros(1))
-
-    def forward(self, x: Tensor) -> Tensor:
-        n, c, h, w = x.size()
-
-        x_h = self.pool_h(x)
-        x_w = self.pool_w(x)
-        x_w = x_w.permute(0, 1, 3, 2)
-
-        y = torch.cat([x_h, x_w], dim=2)
-        y = self.conv1(y)
-        y = self.bn1(y)
-        y = self.act(y)
-
-        x_h, x_w = torch.split(y, [h, w], dim=2)
-        x_w = x_w.permute(0, 1, 3, 2)
-
-        a_h = torch.sigmoid(self.conv_h(x_h))
-        a_w = torch.sigmoid(self.conv_w(x_w))
-
-        att_out = x * a_h * a_w
-        out = x + self.gamma * (att_out - x)
-        return out
-
-
 class MultiScaleProjector(nn.Module):
     """This module implements MultiScaleProjector in :paper:`lwdetr`.
 
@@ -327,15 +285,6 @@ class MultiScaleProjector(nn.Module):
         self.stages_sampling = nn.ModuleList(stages_sampling)
         self.stages = nn.ModuleList(stages)
 
-        self.use_coord_att = os.environ.get("CAW_USE_COORDATT", "1") == "1"
-        if self.use_coord_att:
-            coord_blocks: list[nn.Module] = []
-            for _ in range(len(stages)):
-                coord_blocks.append(CoordAttResidual(out_channels))
-            self.coord_att = nn.ModuleList(coord_blocks)
-        else:
-            self.coord_att = None
-
     def forward(self, x: list[Tensor]) -> list[Tensor]:
         """
         Args:
@@ -369,10 +318,7 @@ class MultiScaleProjector(nn.Module):
             for j, stage_sampling in enumerate(cast(nn.ModuleList, self.stages_sampling[i])):
                 feat_fuse_list.append(stage_sampling(x[j]))
             feat_fuse = torch.cat(feat_fuse_list, dim=1) if len(feat_fuse_list) > 1 else feat_fuse_list[0]
-            stage_out = stage(feat_fuse)
-            if self.coord_att is not None:
-                stage_out = self.coord_att[i](stage_out)
-            results.append(stage_out)
+            results.append(stage(feat_fuse))
         if self.use_extra_pool:
             results.append(F.max_pool2d(results[-1], kernel_size=1, stride=2, padding=0))
         return results

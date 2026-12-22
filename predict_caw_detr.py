@@ -5,11 +5,9 @@ from pathlib import Path
 import supervision as sv
 from PIL import Image
 
-os.environ["CAW_USE_COORDATT"] = "1"
-
 from rfdetr import RFDETRMedium
 
-WEIGHTS_PATH = "runs/caw_detr_fast_1500/checkpoint_best_total.pth"
+WEIGHTS_PATH = "runs/rfdetr_stock_fast_1500/checkpoint_best_total.pth"
 CONFIDENCE_THRESHOLD = 0.40
 OUTPUT_DIR = Path("runs/predictions")
 

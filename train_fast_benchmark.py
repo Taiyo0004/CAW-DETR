@@ -1,12 +1,10 @@
 import os
 from pathlib import Path
 
-USE_COORDATT = "1"
-NWD_WEIGHT = "0.5"
 CLASS_WEIGHTS = "1.2,0.9,1.2,1.1,1.0,0.8,1.5,1.6,1.3"
 
 DATASET_DIR = Path("/home/aditya/project/CAW-DETR/datasets/fast_1500/coco_format")
-OUTPUT_DIR = Path("runs/caw_detr_fast_1500")
+OUTPUT_DIR = Path("runs/rfdetr_fast_1500_cw")
 
 EPOCHS = 10
 BATCH_SIZE = 2
@@ -17,8 +15,6 @@ NUM_WORKERS = 2
 
 
 def main():
-    os.environ["CAW_USE_COORDATT"] = USE_COORDATT
-    os.environ["CAW_NWD_WEIGHT"] = NWD_WEIGHT
     os.environ["CAW_CLASS_WEIGHTS"] = CLASS_WEIGHTS
 
     from rfdetr import RFDETRMedium

@@ -1,50 +1,47 @@
-# CAW-DETR: Coordinate-Attentive Wasserstein Detection Transformer
+# CAW-DETR & YOLO26: Class-Weighted RF-DETR and Two-Regime ADAS Benchmark
 
-**CAW-DETR** is a real-time, small-object-focused Vision Transformer object detector built on top of **Roboflow RF-DETR** (DINOv2 backbone, Apache 2.0) for **ADAS perception** and **edge computer vision** (targeting **NVIDIA Jetson Orin NX 16 GB** TensorRT FP16 deployment).
+This repository contains our **ablation-pruned class-weighted RF-DETR** codebase (built on [Roboflow RF-DETR](https://github.com/roboflow/rf-detr), Apache 2.0) and a complete **two-regime empirical study** comparing **CNN (`YOLO26n`, `YOLO26n-P2CA`, `YOLO26m`)** vs. **DINOv2 Vision Transformer (`RF-DETR Medium`)** on a cleaned 9-class COCO 2017 + BDD100K driving benchmark.
 
-> **Technical Paper:** Read the full NeurIPS-style write-up, equations, and YOLO26m vs. CAW-DETR benchmark in [`docs/CAW-DETR_Paper.pdf`](docs/CAW-DETR_Paper.pdf).
-
----
-
-## What We Built on Top of RF-DETR
-
-Stock RF-DETR pairs a pretrained DINOv2 ViT backbone with a `MultiScaleProjector` neck and NMS-free deformable DETR decoder (`L1 + GIoU` box loss, unweighted IoU-aware BCE classification loss). **CAW-DETR** adds three clean, ablation-toggleable upgrades while keeping **100% of DINOv2's pretrained weights intact**:
-
-1. **Zero-Initialized Coordinate Attention (`CoordAttResidual`) in `MultiScaleProjector`**  
-   Implemented in [`src/rfdetr/models/backbone/projector.py`](src/rfdetr/models/backbone/projector.py). Factorizes spatial pooling into horizontal and vertical 1D encodings at $O(H \cdot W)$ cost with a learnable scalar residual gate $\gamma$ initialized to `0.0` (`out = x + γ · (att_out - x)`), adding only **+0.02% parameters** without disrupting pretrained projector representations at initialization.
-2. **Normalized Wasserstein Distance (`NWD`) + GIoU Hybrid Box Loss**  
-   Implemented in [`src/rfdetr/models/criterion.py`](src/rfdetr/models/criterion.py) inside `SetCriterion.loss_boxes`. Models bounding boxes as 2D Gaussian distributions to provide smooth, scale-agnostic localization gradients on tiny `10–32 px` traffic lights and distant road users — at **zero inference latency cost**.
-3. **Per-Class Weighted IoU-Aware BCE Loss**  
-   Implemented in [`src/rfdetr/models/criterion.py`](src/rfdetr/models/criterion.py) inside `SetCriterion.loss_labels` to counter >20× class imbalance between abundant vehicles (`car`) and rare safety-critical traffic-light states (`traffic_light_amber`, `traffic_light_red`) — at **zero inference latency cost**.
+> **Technical Paper (v2.0 — Complete 2-Regime Study & Ablation):** [`docs/CAW-DETR_Paper.pdf`](docs/CAW-DETR_Paper.pdf)
 
 ---
 
-## Benchmark Results (Cleaned 9-Class COCO 2017 + BDD100K, 867 Val Images / 11,432 Boxes)
+## Key Empirical Findings (Identical 867-Image, 11,432-Box Validation Set)
 
-### Fast 1,500-Image Stratified Benchmark (RTX 2050, 4 GB VRAM)
+### 1. Low-Data Regime (1,500 Stratified Train Images — `pycocotools`, RTX 2050 `batch=1`)
 
-| Model | Train Images | Epochs | Resolution | Precision | Recall | `mAP@50` | `mAP@50-95` |
+| Model | Epochs | Res. | Measured Latency | `mAP@50-95` | `mAP@50` | `AP_small` | `AP_med` | `AP_large` | `tl_amber` AP@50 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `YOLO26m` (CNN) | 40 | `640` | **33.2 ms** | 0.293 | 0.570 | **0.187** | 0.374 | 0.568 | 0.434 |
+| **`RF-DETR Medium` (Stock)** | **10** | `576` | 56.5 ms | **0.339** | **0.629** | 0.181 | 0.409 | **0.679** | 0.437 |
+| `CAW-DETR` (Full Ablation) | 10 | `576` | 56.5 ms | 0.337 | 0.627 | 0.180 | **0.411** | 0.675 | **0.463 (+0.026)** |
+
+### 2. Full-Data Regime (7,346 Train Images — Kaggle T4 / RTX 2050)
+
+| Model | Params | Res. | Best Epoch | Precision | Recall | `mAP@50` | `mAP@50-95` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| YOLO26m (CNN Baseline) | 1,500 | 40 | `640×640` | 0.629 | 0.568 | 0.581 | 0.303 |
-| **CAW-DETR (Medium, Ours)** | 1,500 | **10** | `576×576` | **0.675** | **0.603** | **0.633** | **0.340** |
+| `YOLO26n` (Baseline) | 2.39M | `640` | 80 | 0.620 | 0.509 | 0.542 | 0.284 |
+| `YOLO26n-P2CA` | 2.40M | `640` | 66 | 0.638 | 0.496 | 0.551 | 0.283 |
+| **`YOLO26m` (CNN)** | **20.36M** | `640` | 51 | 0.673 | 0.627 | **0.665** | 0.360 |
+| **`RF-DETR Medium` (ViT)** | 33.4M | `576–736` | **15** | **0.676** | **0.640** | 0.665 | **0.363** |
 
-### Qualitative Comparison (`YOLO26m` vs. `CAW-DETR`, `conf=0.35`)
+### What Our Ablation Kept vs. Removed
+- **Kept (`src/rfdetr/models/criterion.py`):** **Per-class weighted IoU-aware BCE loss** (`CAW_CLASS_WEIGHTS`), which improved the rarest safety class (`traffic_light_amber`) by **`+0.026 AP@50`** (`0.437 → 0.463`) and precision by **`+0.038`** at **0 ms** inference overhead.
+- **Removed:** `CoordAttResidual` (learned gate $\gamma = -0.0008$ stayed closed) and `NWD` box blend (no `AP_small` gain over standard GIoU).
+
+### Qualitative Comparison (`YOLO26m` vs. `CAW-DETR`, `conf=0.35`, 1,500-Image Regime)
 
 ![YOLO26m vs CAW-DETR Qualitative Comparison](docs/qualitative_comparison.png)
 
-### Full 7,346-Image Benchmark
+---
 
-| Model | Train Images | Epochs | Resolution | `mAP@50` | `mAP@50-95` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| YOLO26n-P2CA (CNN) | 7,346 | 80 | `640×640` | 0.551 | 0.283 |
-| RF-DETR Medium (Stock, Kaggle T4) | 7,346 | 35 | `576–736` | *Training* | *Training* |
-| **CAW-DETR (Medium, Ours)** | 7,346 | 35 | `576–736` | *Pending* | *Pending* |
+## Practical Deployment Rule
+- **Low-data custom classes (~150–400 images/class):** Use **`RF-DETR Medium` + `CAW_CLASS_WEIGHTS`** (15–20 epochs) for `+0.059 mAP@50` over `YOLO26m` and `+0.026` on rare classes.
+- **Abundant data (≥7k images) or strict FPS / multi-camera budgets:** Use **`YOLO26m`** — matches `0.665 mAP@50` at **1.7× faster latency** (`33.2 ms` vs. `56.5 ms`).
 
 ---
 
 ## Quick Start
-
-### 1. Clone and install (editable mode)
 
 ```bash
 git clone https://github.com/Taiyo0004/CAW-DETR.git
@@ -52,66 +49,14 @@ cd CAW-DETR
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 
-# For RTX 50-series (5070 Ti / Blackwell sm_120), install PyTorch CUDA 12.8+:
+# For RTX 50-series (5070 Ti / Blackwell sm_120):
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 
 pip install -e ".[train]"
+python train_caw_detr.py
 ```
 
-*(On Kaggle Notebooks, install directly from GitHub in one line: `!pip install -q git+https://github.com/Taiyo0004/CAW-DETR.git`)*
-
-### 2. Run training
-
-- **Full dataset:** `python train_caw_detr.py`
-- **Fast 1,500-image benchmark:** `python train_fast_benchmark.py`
-- **Quick 16-image GPU smoke test:** `python smoke_test_caw_detr.py`
-
-### 3. Ablation Toggles (Environment Variables / Top of `train_caw_detr.py`)
-
-| Variable | Default | Description |
-| :--- | :---: | :--- |
-| `CAW_USE_COORDATT` | `"1"` | `"1"` enables `CoordAttResidual` in `MultiScaleProjector`; `"0"` disables it |
-| `CAW_NWD_WEIGHT` | `"0.5"` | Blend weight $\alpha$ for `(1 - α)·GIoU + α·NWD`; `"0.0"` uses pure GIoU |
-| `CAW_CLASS_WEIGHTS` | `1.2,0.9,...` | Comma-separated per-class weights; `""` disables class weighting |
-
----
-
-## Dataset Structure (COCO Format)
-
-`CAW-DETR` expects a standard COCO-format directory with `train/`, `valid/`, and `test/` folders, each containing its images and `_annotations.coco.json`:
-
-```text
-dataset_root/
-├── train/
-│   ├── _annotations.coco.json
-│   └── *.jpg
-├── valid/
-│   ├── _annotations.coco.json
-│   └── *.jpg
-└── test/
-    ├── _annotations.coco.json
-    └── *.jpg
-```
-
----
-
-## Repository Structure
-
-```text
-CAW-DETR/
-├── src/rfdetr/
-│   └── models/
-│       ├── backbone/projector.py   # CoordAttResidual inside MultiScaleProjector
-│       └── criterion.py            # NWD + GIoU box loss & per-class weighted BCE
-├── docs/                           # Research paper & evaluation figures
-├── train_caw_detr.py               # Main CAW-DETR training script
-├── train_fast_benchmark.py         # 1,500-image fast benchmark script
-├── make_fast_subset.py             # Stratified 1,500-image symlink generator
-├── smoke_test_caw_detr.py          # 16-image GPU verification script
-├── pyproject.toml
-├── LICENSE                         # Apache License 2.0
-└── README.md
-```
+Configure per-class weights via `CAW_CLASS_WEIGHTS` in [`train_caw_detr.py`](train_caw_detr.py) (set `""` for unweighted stock RF-DETR).
 
 ---
 

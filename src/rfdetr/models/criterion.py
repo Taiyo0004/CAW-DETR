@@ -918,17 +918,6 @@ class SetCriterion(nn.Module):
             box_ops.box_cxcywh_to_xyxy(src_boxes),
             box_ops.box_cxcywh_to_xyxy(target_boxes),
         )
-        nwd_alpha = float(os.environ.get("CAW_NWD_WEIGHT", "0.5"))
-        if nwd_alpha > 0.0:
-            dx = src_boxes[:, 0] - target_boxes[:, 0]
-            dy = src_boxes[:, 1] - target_boxes[:, 1]
-            dw = src_boxes[:, 2] - target_boxes[:, 2]
-            dh = src_boxes[:, 3] - target_boxes[:, 3]
-            w2_sq = (dx * dx) + (dy * dy) + ((dw * dw) + (dh * dh)) * 0.25
-            w2 = torch.sqrt(w2_sq + 1e-7)
-            nwd = torch.exp(-w2 / 0.05)
-            loss_nwd = 1.0 - nwd
-            loss_giou = ((1.0 - nwd_alpha) * loss_giou) + (nwd_alpha * loss_nwd)
         if valid_mask is not None:
             loss_giou = loss_giou * valid_mask
         losses["loss_giou"] = loss_giou.sum() / num_boxes
