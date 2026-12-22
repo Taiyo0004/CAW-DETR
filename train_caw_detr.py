@@ -3,7 +3,7 @@ from pathlib import Path
 
 CLASS_WEIGHTS = "1.2,0.9,1.2,1.1,1.0,0.8,1.5,1.6,1.3"
 
-DATASET_DIR = Path("/home/aditya/project/rfdetr_vs_yolo26m/kaggle_bundle/coco_format")
+DATASET_DIR = Path("datasets/rfdetr_ready")
 OUTPUT_DIR = Path("runs/rfdetr_medium_cw")
 
 EPOCHS = 20

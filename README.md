@@ -41,22 +41,98 @@ This repository contains our **ablation-pruned class-weighted RF-DETR** codebase
 
 ---
 
-## Quick Start
+## Complete Setup & Training Guide (RTX 5070 Ti / Any CUDA GPU)
+
+### Step 1: Clone and install
 
 ```bash
 git clone https://github.com/Taiyo0004/CAW-DETR.git
 cd CAW-DETR
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
 
-# For RTX 50-series (5070 Ti / Blackwell sm_120):
+# Required for RTX 50-series (5070 Ti / 5080 / 5090 — Blackwell sm_120):
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 
 pip install -e ".[train]"
+```
+
+### Step 2: Download & prepare COCO 2017 + BDD100K (One Command)
+
+```bash
+python scripts/prepare_datasets.py
+```
+
+This automatically:
+1. Downloads balanced **COCO 2017** road classes (excluding conflicting generic `traffic light`) into `datasets/coco_road/`.
+2. Downloads **BDD100K** images + color-coded traffic-light & `rider → pedestrian` labels into `datasets/bdd100k_road/`.
+3. Filters `<10 px` distant noise boxes (`scripts/clean_dataset.py`).
+4. Builds the unified COCO-JSON dataset at **`datasets/rfdetr_ready/`** (`train/`, `valid/`, `test/` + `_annotations.coco.json`).
+
+---
+
+### Step 3: Adding Roboflow YOLO-Format Datasets & New Classes (No Re-Export Needed!)
+
+If your team downloaded custom datasets from **Roboflow in YOLO format** (for example: traffic cones, barricades, speed signs, speed breakers, cardboard boxes), you do **NOT** need to manually relabel or re-download them in COCO format!
+
+1. Create `datasets/roboflow/` and unzip each Roboflow YOLO export into its own folder inside it:
+   ```text
+   CAW-DETR/
+   └── datasets/
+       ├── coco_road/                  # Base COCO 2017 (classes 0-4)
+       ├── bdd100k_road/               # Base BDD100K (classes 0-8)
+       └── roboflow/                   # Drop ANY number of Roboflow YOLO exports here!
+           ├── cones_dataset/
+           │   ├── data.yaml           # Required (standard Roboflow YOLO export)
+           │   ├── train/
+           │   │   ├── images/
+           │   │   └── labels/
+           │   └── valid/
+           │       ├── images/
+           │       └── labels/
+           └── barricades_dataset/
+               ├── data.yaml
+               ├── train/
+               └── valid/
+   ```
+2. Run the converter:
+   ```bash
+   python scripts/build_rfdetr_dataset.py
+   ```
+   **What this does automatically:**
+   - Keeps base classes `0–8` (`pedestrian` through `traffic_light_green`) intact.
+   - Reads each Roboflow `data.yaml` — if a class name matches an existing class (e.g., `car`), it merges cleanly into that ID; if it's a **new class** (e.g., `cone`, `barricade`, `speed_breaker`), it automatically appends it as `9, 10, 11, ...`.
+   - Converts all YOLO `.txt` boxes into `datasets/rfdetr_ready/` (`train/`, `valid/`, `test/` + `_annotations.coco.json`).
+   - Prints the exact updated **class list** and a **ready-to-paste `CLASS_WEIGHTS` string** for `train_caw_detr.py`!
+3. Copy the printed `CLASS_WEIGHTS` string into `train_caw_detr.py` (or leave `CLASS_WEIGHTS = ""` for unweighted training) and also add the new class names to `CLASS_NAMES` in `predict_caw_detr.py`.
+
+---
+
+### Step 4: Train `RF-DETR Medium` + Class Weights
+
+```bash
 python train_caw_detr.py
 ```
 
-Configure per-class weights via `CAW_CLASS_WEIGHTS` in [`train_caw_detr.py`](train_caw_detr.py) (set `""` for unweighted stock RF-DETR).
+- Default settings in [`train_caw_detr.py`](train_caw_detr.py) are sized for **16 GB VRAM (RTX 5070 Ti)**: `EPOCHS = 20`, `BATCH_SIZE = 4`, `GRAD_ACCUM = 4`, `MULTI_SCALE = True` (~35–45 min on RTX 5070 Ti).
+- For **4–8 GB VRAM GPUs**, lower `BATCH_SIZE = 1` (or `2`), `GRAD_ACCUM = 16` (or `8`), and `MULTI_SCALE = False`.
+- Checkpoints save automatically to `runs/rfdetr_medium_cw/checkpoint_best_total.pth`.
+
+---
+
+### Step 5: Run Inference
+
+Update `WEIGHTS_PATH` (and `CLASS_NAMES` if you added new classes) in [`predict_caw_detr.py`](predict_caw_detr.py), then run:
+
+```bash
+# Single image:
+python predict_caw_detr.py /path/to/image.jpg
+
+# Folder of images:
+python predict_caw_detr.py datasets/rfdetr_ready/valid
+```
+
+Annotated images are saved to `runs/predictions/`.
 
 ---
 
