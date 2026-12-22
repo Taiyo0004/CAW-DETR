@@ -122,23 +122,28 @@ python train_caw_detr.py
 
 ### Step 5: Run Inference (Images, Videos, or Live Camera)
 
-Update `WEIGHTS_PATH` (and `CLASS_NAMES` if you added new classes) in [`predict_caw_detr.py`](predict_caw_detr.py), then run:
+For live webcam display on Windows or Jetson Orin NX, install GUI OpenCV once:
+```bash
+pip install opencv-python
+```
+
+Then run [`predict_caw_detr.py`](predict_caw_detr.py) (optionally pass a custom `.pth` checkpoint path as the 2nd argument):
 
 ```bash
-# Single image:
-python predict_caw_detr.py /path/to/image.jpg
+# Live webcam / USB camera (index 0) — press 'q' to quit:
+python predict_caw_detr.py 0
 
-# Folder of images:
-python predict_caw_detr.py datasets/rfdetr_ready/valid
+# Live camera with a specific checkpoint file:
+python predict_caw_detr.py 0 path/to/checkpoint_best_total.pth
 
 # Video file (.mp4 / .avi / .mov) -> saves annotated video to runs/predictions/:
 python predict_caw_detr.py /path/to/road_video.mp4
 
-# Live webcam / USB camera (index 0) or RTSP stream (press 'q' to quit):
-python predict_caw_detr.py 0
+# Single image or folder of images:
+python predict_caw_detr.py datasets/rfdetr_ready/valid
 ```
 
-Annotated images and videos are saved to `runs/predictions/`. *(For live webcam window display, install `opencv-python` instead of `opencv-python-headless` on native Linux / Jetson Orin NX / Windows.)*
+Annotated images and videos are saved to `runs/predictions/`. *(Note: live camera `0` requires native Windows PowerShell or native Linux / Jetson Orin NX — WSL2 does not expose `/dev/video0`.)*
 
 ---
 

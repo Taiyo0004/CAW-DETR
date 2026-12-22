@@ -1,3 +1,4 @@
+import platform
 import sys
 import time
 from pathlib import Path
@@ -8,7 +9,7 @@ import supervision as sv
 from PIL import Image
 from rfdetr import RFDETRMedium
 
-WEIGHTS_PATH = "runs/rfdetr_medium_cw/checkpoint_best_total.pth"
+DEFAULT_WEIGHTS = "runs/rfdetr_medium_cw/checkpoint_best_total.pth"
 CONFIDENCE_THRESHOLD = 0.40
 OUTPUT_DIR = Path("runs/predictions")
 
@@ -63,15 +64,24 @@ def run_image(model, img_path, output_dir, box_annotator, label_annotator):
     print(f"Saved {out_path} ({count} detections)")
 
 
+def open_capture(source_str):
+    if source_str.isdigit():
+        cam_idx = int(source_str)
+        if platform.system() == "Windows":
+            cap = cv2.VideoCapture(cam_idx, cv2.CAP_DSHOW)
+            if cap.isOpened():
+                return cap
+        return cv2.VideoCapture(cam_idx)
+    return cv2.VideoCapture(source_str)
+
+
 def run_video_or_camera(model, source_str, output_dir, box_annotator, label_annotator):
     is_camera = source_str.isdigit() or source_str.startswith("rtsp://")
-    if source_str.isdigit():
-        cap = cv2.VideoCapture(int(source_str))
-    else:
-        cap = cv2.VideoCapture(source_str)
+    cap = open_capture(source_str)
 
     if not cap.isOpened():
         print("Could not open video or camera:", source_str)
+        print("If running inside WSL2, run this script from Windows PowerShell or native Linux.")
         return
 
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -148,16 +158,26 @@ def run_video_or_camera(model, source_str, output_dir, box_annotator, label_anno
 def main():
     if len(sys.argv) < 2:
         print("Usage:")
-        print("  python predict_caw_detr.py path/to/image.jpg")
-        print("  python predict_caw_detr.py path/to/folder")
-        print("  python predict_caw_detr.py path/to/video.mp4")
-        print("  python predict_caw_detr.py 0")
+        print("  python predict_caw_detr.py 0 [optional_weights.pth]")
+        print("  python predict_caw_detr.py path/to/video.mp4 [optional_weights.pth]")
+        print("  python predict_caw_detr.py path/to/image.jpg [optional_weights.pth]")
+        print("  python predict_caw_detr.py path/to/folder [optional_weights.pth]")
         return
 
     source_str = sys.argv[1]
+    if len(sys.argv) >= 3:
+        weights_path = sys.argv[2]
+    else:
+        weights_path = DEFAULT_WEIGHTS
+
+    if not Path(weights_path).exists():
+        print("Weights file not found:", weights_path)
+        print("Train first with `python train_caw_detr.py` or pass a checkpoint path as the 2nd argument.")
+        return
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    model = RFDETRMedium(pretrain_weights=WEIGHTS_PATH)
+    model = RFDETRMedium(pretrain_weights=weights_path, num_classes=len(CLASS_NAMES))
     box_annotator = sv.BoxAnnotator(thickness=2)
     label_annotator = sv.LabelAnnotator()
 
