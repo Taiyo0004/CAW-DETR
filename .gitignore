@@ -20,8 +20,8 @@ runs/
 *.engine
 *.tflite
 
-# Datasets & caches
-datasets/
+# Datasets & caches (root folder only — do NOT ignore src/rfdetr/datasets/)
+/datasets/
 *.cache
 *.zip
 
