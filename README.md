@@ -2,7 +2,33 @@
 
 This repository contains our **ablation-pruned class-weighted RF-DETR** codebase (built on [Roboflow RF-DETR](https://github.com/roboflow/rf-detr), Apache 2.0) and a complete **two-regime empirical study** comparing **CNN (`YOLO26n`, `YOLO26n-P2CA`, `YOLO26m`)** vs. **DINOv2 Vision Transformer (`RF-DETR Medium`)** on a cleaned 9-class COCO 2017 + BDD100K driving benchmark.
 
-> **Technical Paper (v2.0 — Complete 2-Regime Study & Ablation):** [`docs/CAW-DETR_Paper.pdf`](docs/CAW-DETR_Paper.pdf)
+> **Technical Paper (v2.0 — Complete 2-Regime Study & Ablation):** [`docs/CAW-DETR_Paper.pdf`](docs/CAW-DETR_Paper.pdf)  
+> **Pretrained 9-Class Weights (`0.6668 mAP@50`, auto-downloaded on first run):** [Google Drive (`caw_detr_medium_9cls.pth`, 128 MB)](https://drive.google.com/file/d/1px0LI4gLBW6ferrTtJaV0Ir9phfGpWDT/view?usp=sharing)
+
+---
+
+## Instant Windows / Jetson Inference Quick Start (Zero Manual Setup!)
+
+Clone the repo and run directly on a **live webcam, video, or image** — `predict_caw_detr.py` and `track_caw_detr.py` automatically download the pretrained weights (`caw_detr_medium_9cls.pth`) from Google Drive on first run:
+
+```powershell
+git clone https://github.com/Taiyo0004/CAW-DETR.git
+cd CAW-DETR
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Linux / Jetson: source .venv/bin/activate
+
+# Install PyTorch (CUDA) + CAW-DETR inference + OpenCV + SciPy (for ByteTrack):
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -e .
+pip install opencv-python scipy
+
+# Run immediately (auto-downloads weights to weights/caw_detr_medium_9cls.pth):
+python predict_caw_detr.py 0                    # Live webcam (press 'q' to quit)
+python predict_caw_detr.py path/to/video.mp4    # Annotate a video -> runs/predictions/
+python predict_caw_detr.py path/to/image.jpg    # Annotate an image -> runs/predictions/
+python track_caw_detr.py 0                      # Live ByteTrack with #IDs + trails
+python track_caw_detr.py path/to/video.mp4      # Track a video -> runs/tracks/
+```
 
 ---
 
@@ -23,7 +49,8 @@ This repository contains our **ablation-pruned class-weighted RF-DETR** codebase
 | `YOLO26n` (Baseline) | 2.39M | `640` | 80 | 0.620 | 0.509 | 0.542 | 0.284 |
 | `YOLO26n-P2CA` | 2.40M | `640` | 66 | 0.638 | 0.496 | 0.551 | 0.283 |
 | **`YOLO26m` (CNN)** | **20.36M** | `640` | 51 | 0.673 | 0.627 | **0.665** | 0.360 |
-| **`RF-DETR Medium` (ViT)** | 33.4M | `576–736` | **15** | **0.676** | **0.640** | 0.665 | **0.363** |
+| **`RF-DETR Medium` (Stock)** | 33.4M | `576–736` | **15** | **0.676** | 0.640 | 0.665 | **0.363** |
+| **`RF-DETR Medium + CAW Weights`** | 33.4M | `576–736` | 16 | 0.665 | **0.642** | **0.667** | 0.360 |
 
 ### What Our Ablation Kept vs. Removed
 - **Kept (`src/rfdetr/models/criterion.py`):** **Per-class weighted IoU-aware BCE loss** (`CAW_CLASS_WEIGHTS`), which improved the rarest safety class (`traffic_light_amber`) by **`+0.026 AP@50`** (`0.437 → 0.463`) and precision by **`+0.038`** at **0 ms** inference overhead.

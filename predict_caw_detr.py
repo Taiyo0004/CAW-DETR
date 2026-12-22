@@ -9,7 +9,8 @@ import supervision as sv
 from PIL import Image
 from rfdetr import RFDETRMedium
 
-DEFAULT_WEIGHTS = "runs/rfdetr_medium_cw/checkpoint_best_total.pth"
+from weights_helper import ensure_default_weights
+
 CONFIDENCE_THRESHOLD = 0.40
 OUTPUT_DIR = Path("runs/predictions")
 
@@ -167,13 +168,11 @@ def main():
     source_str = sys.argv[1]
     if len(sys.argv) >= 3:
         weights_path = sys.argv[2]
+        if not Path(weights_path).exists():
+            print("Weights file not found:", weights_path)
+            return
     else:
-        weights_path = DEFAULT_WEIGHTS
-
-    if not Path(weights_path).exists():
-        print("Weights file not found:", weights_path)
-        print("Train first with `python train_caw_detr.py` or pass a checkpoint path as the 2nd argument.")
-        return
+        weights_path = ensure_default_weights()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

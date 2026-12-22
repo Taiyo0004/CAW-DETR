@@ -7,10 +7,12 @@ import cv2
 import numpy as np
 import supervision as sv
 from PIL import Image
-from rfdetr import RFDETRMedium
 from scipy.optimize import linear_sum_assignment
 
-DEFAULT_WEIGHTS = "runs/rfdetr_medium_cw/checkpoint_best_total.pth"
+from rfdetr import RFDETRMedium
+
+from weights_helper import ensure_default_weights
+
 DETECTION_THRESHOLD = 0.15
 HIGH_CONF_THRESHOLD = 0.40
 IOU_THRESHOLD = 0.25
@@ -136,12 +138,8 @@ class SimpleByteTrack:
         pred_boxes = self.predict_track_boxes()
         all_track_idx = list(range(len(self.tracks)))
 
-        matched_high, unm_tracks, unm_high = self.match_indices(
-            all_track_idx, high_idx, pred_boxes, det_boxes
-        )
-        matched_low, unm_tracks_final, _ = self.match_indices(
-            unm_tracks, low_idx, pred_boxes, det_boxes
-        )
+        matched_high, unm_tracks, unm_high = self.match_indices(all_track_idx, high_idx, pred_boxes, det_boxes)
+        matched_low, unm_tracks_final, _ = self.match_indices(unm_tracks, low_idx, pred_boxes, det_boxes)
 
         all_matched = matched_high + matched_low
 
@@ -247,13 +245,11 @@ def main():
     source_str = sys.argv[1]
     if len(sys.argv) >= 3:
         weights_path = sys.argv[2]
+        if not Path(weights_path).exists():
+            print("Weights file not found:", weights_path)
+            return
     else:
-        weights_path = DEFAULT_WEIGHTS
-
-    if not Path(weights_path).exists():
-        print("Weights file not found:", weights_path)
-        print("Train first with `python train_caw_detr.py` or pass a checkpoint path as the 2nd argument.")
-        return
+        weights_path = ensure_default_weights()
 
     is_camera = source_str.isdigit() or source_str.startswith("rtsp://")
     cap = open_capture(source_str)
@@ -312,15 +308,9 @@ def main():
             inst_fps = 0.0
 
         labels = build_track_labels(detections)
-        annotated_rgb = trace_annotator.annotate(
-            scene=rgb_frame.copy(), detections=detections
-        )
-        annotated_rgb = box_annotator.annotate(
-            scene=annotated_rgb, detections=detections
-        )
-        annotated_rgb = label_annotator.annotate(
-            scene=annotated_rgb, detections=detections, labels=labels
-        )
+        annotated_rgb = trace_annotator.annotate(scene=rgb_frame.copy(), detections=detections)
+        annotated_rgb = box_annotator.annotate(scene=annotated_rgb, detections=detections)
+        annotated_rgb = label_annotator.annotate(scene=annotated_rgb, detections=detections, labels=labels)
 
         annotated_bgr = cv2.cvtColor(annotated_rgb, cv2.COLOR_RGB2BGR)
         cv2.putText(
